@@ -48,6 +48,9 @@ The crate needs `[lib]` with `crate-type = ["cdylib"]` and a dependency on
 the crate. Keep the output directory together: the JavaScript imports the Wasm
 module by relative path.
 
+To ship static assets or D1 migrations with a Worker, or to package several
+Workers in one directory, see [Bundles and deployments](docs/bundles.md).
+
 ## Workspaces and build options
 
 `projectArgs` reads the package name and version (including

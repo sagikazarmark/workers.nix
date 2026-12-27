@@ -29,9 +29,35 @@ let
     cargoBuildFlags = [ "--features=extra" ];
   };
   workspace = platform.buildWorker member;
+  bundle = platform.buildWorkerBundle {
+    worker = hello;
+    assets = pkgs.writeTextDir "index.html" "Hello";
+    files."migrations/0001_init.sql" = pkgs.writeText "init.sql" "CREATE TABLE hello (name TEXT);";
+  };
+  deployment = platform.buildWorkerDeployment {
+    pname = "example";
+    version = "1.2.3";
+    bundles = {
+      app = bundle;
+      legacy = platform.buildWorkerBundle { worker = workspace; };
+    };
+    files = {
+      "deploy.sh" = pkgs.writeTextFile {
+        name = "deploy.sh";
+        executable = true;
+        text = "#!/bin/sh\nexit 0\n";
+      };
+      "release notes/VERSION" = pkgs.writeText "VERSION" "1.2.3";
+    };
+  };
 in
 {
-  inherit hello workspace;
+  inherit
+    hello
+    workspace
+    bundle
+    deployment
+    ;
   evaluation = import ./eval.nix {
     inherit
       pkgs
@@ -42,8 +68,8 @@ in
   };
   runtime = pkgs.runCommand "check-worker-fetch" { } ''
     cp ${./test.capnp} test.capnp
-    cp ${hello}/{index.js,index_bg.wasm} .
-    cp -R ${workspace} legacy
+    cp ${deployment}/app/{index.js,index_bg.wasm} .
+    cp -R ${deployment}/legacy legacy
     export SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
     ${pkgs.wrangler}/lib/node_modules/.bin/workerd test test.capnp
     touch "$out"
@@ -53,6 +79,15 @@ in
     test -s ${hello}/package.json
     test ! -e ${hello}/.gitignore
     test ! -e ${workspace}/index_bg.wasm
+    cd ${deployment}
+    test -x deploy.sh
+    grep -Fxq 1.2.3 'release notes/VERSION'
+    grep -Fxq Hello app/assets/index.html
+    grep -Fq 'CREATE TABLE hello' app/migrations/0001_init.sql
+    test ! -e app/package.json
+    test ! -e app/worker
+    test ! -e legacy/package.json
+    test -z "$(find . -type l -print -quit)"
     touch "$out"
   '';
   staleLock = pkgs.testers.testBuildFailure' {
