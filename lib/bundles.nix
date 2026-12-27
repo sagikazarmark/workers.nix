@@ -68,7 +68,9 @@ in
       directories = lib.optionalAttrs (assets != null) { inherit assets; };
       reserved = [
         "index.js"
+        "index_bg.js"
         "index_bg.wasm"
+        "snippets"
         "worker"
       ];
       # worker-build's default shim is only for backwards compatibility.
@@ -79,6 +81,13 @@ in
         cp -L "$worker/index.js" "$out/"
         if [[ -s "$worker/index_bg.wasm" ]]; then
           cp -L "$worker/index_bg.wasm" "$out/"
+          # Since worker-build 0.10 Wrangler bundles these imports at deploy time.
+          if [[ -f "$worker/index_bg.js" ]]; then
+            cp -L "$worker/index_bg.js" "$out/"
+          fi
+          if [[ -d "$worker/snippets" ]]; then
+            cp -RL "$worker/snippets" "$out/"
+          fi
         else
           test -s "$worker/worker/shim.mjs"
           test -s "$worker/worker/index.wasm"

@@ -24,9 +24,10 @@ Point Wrangler's `main` at `result/index.js`, `[assets].directory` at
 For a Dioxus frontend, use `assets = "${frontend}/public";`.
 
 Only `worker` is required. The bundle omits `worker-build`'s `package.json`
-and compatibility shim. For a legacy build, such as `--no-panic-recovery`,
-the entrypoint imports the shim, so the bundle includes `worker/shim.mjs`
-and `worker/index.wasm` instead of `index_bg.wasm`.
+and compatibility shim. Starting with `worker-build` 0.10, the bundle also
+includes `index_bg.js` and any `snippets/` modules for Wrangler to bundle.
+For legacy builds where the entrypoint imports the shim, the bundle includes
+`worker/shim.mjs` and `worker/index.wasm` instead of `index_bg.wasm`.
 
 ## Several Workers
 
@@ -65,7 +66,8 @@ least one entry. Use the resulting directory directly or archive it separately.
   and copies the contents of `sqlite/` to `db/migrations/`.
 - Every destination owns its subtree. `files` cannot overwrite a bundle, its
   assets or runtime files, or place files inside another declared destination.
-  `index.js`, `index_bg.wasm` and `worker/` are reserved in a Worker bundle.
+  `index.js`, `index_bg.js`, `index_bg.wasm`, `snippets/` and `worker/` are
+  reserved in a Worker bundle.
   Empty path components, `.` and `..` are rejected.
 - Copies follow symlinks, preserve executable bits and must be free of Nix
   store references. A portable script should use a shebang such as

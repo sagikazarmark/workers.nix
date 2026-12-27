@@ -9,6 +9,15 @@ const config :Workerd.Config = (
         (name = "index_bg.wasm", wasm = embed "index_bg.wasm"),
       ],
     )),
+    (name = "graph", worker = (
+      compatibilityDate = "2026-01-01",
+      modules = [
+        (name = "index.js", esModule = embed "graph/index.js"),
+        (name = "index_bg.js", esModule = embed "graph/index_bg.js"),
+        (name = "index_bg.wasm", wasm = embed "graph/index_bg.wasm"),
+        (name = "snippets/example/inline0.js", esModule = embed "graph/snippets/example/inline0.js"),
+      ],
+    )),
     (name = "legacy", worker = (
       compatibilityDate = "2026-01-01",
       modules = [
@@ -21,6 +30,7 @@ const config :Workerd.Config = (
       compatibilityDate = "2026-01-01",
       bindings = [
         (name = "HELLO", service = "hello"),
+        (name = "GRAPH", service = "graph"),
         (name = "LEGACY", service = "legacy"),
       ],
       modules = [(name = "test.js", esModule =
@@ -32,6 +42,7 @@ const config :Workerd.Config = (
         "}"
         "export default { async test(ctrl, env) {"
         "  await check(env.HELLO, 'Hello from Rust!');"
+        "  await check(env.GRAPH, 'From snippet');"
         "  await check(env.LEGACY, 'Workspace member');"
         "} };"
       )],

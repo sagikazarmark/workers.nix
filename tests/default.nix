@@ -34,11 +34,25 @@ let
     assets = pkgs.writeTextDir "index.html" "Hello";
     files."migrations/0001_init.sql" = pkgs.writeText "init.sql" "CREATE TABLE hello (name TEXT);";
   };
+  # Model the 0.10 module graph while the pinned worker-build is still 0.9.
+  graph = pkgs.runCommand "worker-module-graph" { } ''
+    mkdir -p "$out/snippets/example"
+    cp ${hello}/index_bg.wasm "$out/"
+    echo 'export { default } from "./index_bg.js";' > "$out/index.js"
+    cat > "$out/index_bg.js" <<'EOF'
+    import wasm from "./index_bg.wasm";
+    import { greeting } from "./snippets/example/inline0.js";
+    export default { fetch() { return new Response(greeting(wasm)); } };
+    EOF
+    echo 'export const greeting = wasm => wasm instanceof WebAssembly.Module ? "From snippet" : "Missing Wasm";' \
+      > "$out/snippets/example/inline0.js"
+  '';
   deployment = platform.buildWorkerDeployment {
     pname = "example";
     version = "1.2.3";
     bundles = {
       app = bundle;
+      graph = platform.buildWorkerBundle { worker = graph; };
       legacy = platform.buildWorkerBundle { worker = workspace; };
     };
     files = {
@@ -69,7 +83,7 @@ in
   runtime = pkgs.runCommand "check-worker-fetch" { } ''
     cp ${./test.capnp} test.capnp
     cp ${deployment}/app/{index.js,index_bg.wasm} .
-    cp -R ${deployment}/legacy legacy
+    cp -R ${deployment}/{graph,legacy} .
     export SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
     ${pkgs.wrangler}/lib/node_modules/.bin/workerd test test.capnp
     touch "$out"

@@ -152,8 +152,8 @@ Run `devenv build worker` to build with the shell's toolchain.
 ## Checks
 
 Run `nix flake check` to build the template and a nested workspace, exercise
-both the default and legacy Worker entrypoints in `workerd`, and verify that
-stale lockfiles and incompatible tools fail the build.
+bundled, split-module and legacy Worker entrypoints in `workerd`, and verify
+that stale lockfiles and incompatible tools fail the build.
 
 GitHub Actions and Depot CI run the checks on x86-64 Linux, ARM64 Linux and
 Apple Silicon. On x86-64 Linux they also run `bash tests/template.sh` to

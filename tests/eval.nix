@@ -116,7 +116,9 @@ assert lib.all (name: invalidBundle { files.${name} = lockFile; }) [
   "a/./b"
   "a/../b"
   "index.js"
+  "index_bg.js"
   "index_bg.wasm"
+  "snippets/module/inline0.js"
   "worker/shim.mjs"
 ];
 assert invalidBundle {
