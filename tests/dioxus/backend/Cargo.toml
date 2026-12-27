@@ -1,0 +1,11 @@
+[package]
+name = "backend"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+shared.workspace = true
+worker = "0.9"

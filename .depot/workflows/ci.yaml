@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+env:
+  # Cachix requires USER, which Depot's Linux runners do not set.
+  USER: runner
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: depot-ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Nix and devenv
+        uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
+        with:
+          build-shell: false
+
+      - name: Evaluate the flake on all supported systems
+        run: nix flake check --no-build --all-systems --no-update-lock-file
+
+      - name: Check Nix formatting
+        run: git ls-files -z '*.nix' | xargs -0 nix fmt -- --check
+
+      - name: Lint GitHub Actions and Depot workflows
+        run: nix shell --inputs-from . nixpkgs#actionlint -c actionlint -config-file .github/actionlint.yaml .github/workflows/*.yaml .depot/workflows/*.yaml
+
+  build:
+    name: Build (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [depot-ubuntu-24.04-16, depot-ubuntu-24.04-arm-16, depot-macos-26]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Nix and devenv
+        uses: sagikazarmark/setup-devenv@e37feb35a23781b60257c52d6ecdffb1dfbd3247 # v0.5.0
+        with:
+          build-shell: false
+          cachix-cache: ${{ vars.CACHIX_CACHE }}
+          cachix-auth-token: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
+          cachix-skip-push: ${{ github.event_name == 'pull_request' }}
+
+      - name: Build and test Workers
+        run: nix flake check --no-update-lock-file --max-jobs ${{ matrix.runner == 'depot-macos-26' && 2 || 4 }} --cores 4 -L
+
+      - name: Generate the starter project and check it with Wrangler
+        if: matrix.runner == 'depot-ubuntu-24.04-16'
+        run: bash tests/template.sh
