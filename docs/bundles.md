@@ -1,18 +1,18 @@
 # Bundles and deployments
 
-`platform.buildWorker` compiles the crate. `platform.buildWorkerBundle` packages
-one compiled Worker. `platform.buildWorkerDeployment` puts named bundles and
+`workersPlatform.buildWorker` compiles the crate. `workersPlatform.buildWorkerBundle` packages
+one compiled Worker. `workersPlatform.buildWorkerDeployment` puts named bundles and
 shared files in one directory. All three return separate Nix derivations, so
 changing a migration or stylesheet doesn't change the compiled Worker unless
 it's also part of the Worker's build inputs.
 
 ## One Worker
 
-Given the `platform` and `project` from the [quick start](../README.md#quick-start):
+Given `workersPlatform` and `args` from [Building a Worker](../README.md#building-a-worker):
 
 ```nix
-platform.buildWorkerBundle {
-  worker = platform.buildWorker project;
+workersPlatform.buildWorkerBundle {
+  worker = workersPlatform.buildWorker args;
   assets = ./public;
   files.migrations = ./migrations;
 }
@@ -35,16 +35,16 @@ Given three compiled Workers, put the static files with the app and the shared
 migrations at the top level:
 
 ```nix
-platform.buildWorkerDeployment {
+workersPlatform.buildWorkerDeployment {
   pname = "raffle";
   inherit version;
   bundles = {
-    app = platform.buildWorkerBundle {
+    app = workersPlatform.buildWorkerBundle {
       worker = app;
       assets = ./public;
     };
-    engine = platform.buildWorkerBundle { worker = engine; };
-    live = platform.buildWorkerBundle { worker = live; };
+    engine = workersPlatform.buildWorkerBundle { worker = engine; };
+    live = workersPlatform.buildWorkerBundle { worker = live; };
   };
   files = {
     migrations = ./migrations;
