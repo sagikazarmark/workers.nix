@@ -74,6 +74,9 @@ let
       ];
     }).config;
   platform = pkgs.callPackage ../. { };
+  worker = platform.buildWorker member;
+  invalidBundle = args: fails (platform.buildWorkerBundle ({ inherit worker; } // args)).drvPath;
+  invalidDeployment = args: fails (platform.buildWorkerDeployment args).drvPath;
 in
 assert member.version == "0.1.0" && member.pname == "hello-worker";
 assert member.cargoRoot == "workspace" && member.buildAndTestSubdir == "workspace/app";
@@ -104,6 +107,31 @@ assert fails (platformFromCargoLock {
 });
 assert shell.languages.rust.enable && shell.languages.rust.targets == [ "wasm32-unknown-unknown" ];
 assert (builtins.head shell.packages).outPath == shell.workers.platform.workerBuild.outPath;
-assert (platform.buildWorker member).drvPath != "";
+assert worker.drvPath != "";
 assert fails (platform.buildWorker (member // { buildType = "invalid"; })).drvPath;
+assert lib.all (name: invalidBundle { files.${name} = lockFile; }) [
+  ""
+  "/absolute"
+  "a//b"
+  "a/./b"
+  "a/../b"
+  "index.js"
+  "index_bg.js"
+  "index_bg.wasm"
+  "snippets/module/inline0.js"
+  "worker/shim.mjs"
+];
+assert invalidBundle {
+  assets = ./fixtures;
+  files."assets/index.html" = lockFile;
+};
+assert invalidDeployment { bundles = { }; };
+assert invalidDeployment {
+  bundles.app = worker;
+  files.app = lockFile;
+};
+assert invalidDeployment {
+  bundles."services/api" = worker;
+  files.services = ./fixtures;
+};
 pkgs.runCommand "workers-evaluation" { } "touch $out"

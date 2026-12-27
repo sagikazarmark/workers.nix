@@ -63,4 +63,5 @@ lib.makeScope newScope (self: {
       '';
   projectArgs = import ./project-args.nix { inherit lib; };
   buildWorker = self.callPackage ./build-worker.nix { };
+  inherit (self.callPackage ./bundles.nix { }) buildWorkerBundle buildWorkerDeployment;
 })

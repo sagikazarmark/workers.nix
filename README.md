@@ -77,6 +77,8 @@ in `wrangler.toml` and remove any `[build]` command that would rebuild the crate
 Keep the output directory together: the JavaScript imports the Wasm module by relative path.
 
 See [the function reference](docs/functions.md) for tool selection, build options and overrides.
+To ship static assets or D1 migrations with a Worker, or to package several Workers
+in one directory, see [Bundles and deployments](docs/bundles.md).
 
 ### Building a workspace member
 
@@ -117,10 +119,10 @@ Run `nix develop -c wrangler deploy --dry-run` in a generated project to check t
 locally. No Cloudflare account is needed.
 
 In this repository, `nix flake check` builds the template and a nested workspace, checks
-that stale lockfiles and incompatible tools fail the build, and runs both Worker entrypoints
-in [workerd](tests/test.capnp). It also checks the Dioxus app with Wrangler. On Linux, a
-[browser test](tests/browser.cjs) submits names through the UI and verifies the API responses
-and rendered greetings.
+that stale lockfiles and incompatible tools fail the build, and runs bundled, split-module
+and legacy Worker entrypoints in [workerd](tests/test.capnp). It also checks the Dioxus app
+with Wrangler. On Linux, a [browser test](tests/browser.cjs) submits names through the UI
+and verifies the API responses and rendered greetings.
 
 GitHub Actions and Depot CI run these checks on x86-64 Linux, ARM64 Linux and Apple Silicon.
 On x86-64 Linux they also run `bash tests/template.sh` to generate and build a starter project
@@ -176,6 +178,7 @@ builds the Worker with the shell's toolchain.
 ## Documentation
 
 - [Functions](docs/functions.md): project layout, tool selection and build options
+- [Bundles and deployments](docs/bundles.md): package one Worker or several with shared files
 - [devenv module options](docs/devenv-options.md)
 - [Starter project](templates/default/README.md): development and deployment
 

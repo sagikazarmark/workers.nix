@@ -98,10 +98,23 @@ workersPlatform.buildWorker {
   default features.
 - `workerBuildFlags` goes to `worker-build`; `cargoBuildFlags` goes to Cargo after
   `--`. Both take lists of strings. The builder sets the crate path and output directory.
-- `env` supplies environment variables, for example `env.NO_MINIFY = "1"`.
+- `env` supplies environment variables. With `worker-build` 0.9, `env.NO_MINIFY = "1"`
+  disables JavaScript minification. It has no effect in 0.10.
 - `doCheck` defaults to `false`. Enable it for crates with native Rust tests.
   Hooks such as `preBuild` and `postInstall` work as usual.
 
-The output contains `index.js` and `index_bg.wasm`. With `--no-panic-recovery` or
-`CUSTOM_SHIM`, `index.js` points to the legacy `worker/shim.mjs` entrypoint and the
-Wasm file is `worker/index.wasm`. Deploy the entire output directory in either case.
+The default output contains `index.js` and `index_bg.wasm`. Starting with `worker-build`
+0.10, it also includes `index_bg.js` and any `snippets/` modules. Wrangler bundles
+these by default. To minify JavaScript on upload, set `minify = true` at the top
+level of `wrangler.toml` or pass `--minify` to `wrangler deploy` or
+`wrangler versions upload`. This does not change the Nix output.
+
+In the legacy layout, `index.js` points to `worker/shim.mjs` and the Wasm file
+is `worker/index.wasm`.
+
+## Packaging Workers
+
+- [`workersPlatform.buildWorkerBundle`](bundles.md#one-worker) packages a compiled Worker
+  with optional assets and files such as D1 migrations.
+- [`workersPlatform.buildWorkerDeployment`](bundles.md#several-workers) combines named
+  bundles and shared files in a single directory.

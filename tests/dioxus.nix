@@ -16,18 +16,22 @@ let
       fullstack = false;
     }
   );
-  backend = (workers.lib.platformFromCargoLock tools).buildWorker (
+  platform = workers.lib.platformFromCargoLock tools;
+  backend = platform.buildWorker (
     workers.lib.projectArgs {
       inherit workspace;
       root = workspace + "/backend";
     }
   );
-  dioxusApp = pkgs.runCommand "dioxus-worker" { allowedReferences = [ ]; } ''
-    mkdir "$out"
-    cp -R ${frontend}/public "$out/public"
-    cp -R ${backend} "$out/worker"
-    cp ${workspace}/wrangler.toml "$out/"
-  '';
+  dioxusApp = platform.buildWorkerDeployment {
+    pname = "dioxus-worker";
+    inherit (backend) version;
+    bundles.worker = platform.buildWorkerBundle { worker = backend; };
+    files = {
+      public = "${frontend}/public";
+      "wrangler.toml" = workspace + "/wrangler.toml";
+    };
+  };
   # Wrangler writes .wrangler next to the config. Run against a writable copy.
   checkApp =
     name: env: script:
