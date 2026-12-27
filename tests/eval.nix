@@ -123,8 +123,27 @@ assert lib.all (name: invalidBundle { files.${name} = lockFile; }) [
 ];
 assert invalidBundle {
   assets = ./fixtures;
+  files."public/index.html" = lockFile;
+};
+assert invalidBundle {
+  assets = ./fixtures;
+  assetsDir = "assets";
   files."assets/index.html" = lockFile;
 };
+assert lib.all
+  (
+    assetsDir:
+    invalidBundle {
+      inherit assetsDir;
+      assets = ./fixtures;
+    }
+  )
+  [
+    "../public"
+    "/public"
+    "index.js"
+    "worker/public"
+  ];
 assert invalidDeployment { bundles = { }; };
 assert invalidDeployment {
   bundles.app = worker;

@@ -61,11 +61,12 @@ in
       pname ? "${worker.pname or "worker"}-bundle",
       version ? worker.version or "0",
       assets ? null,
+      assetsDir ? "public",
       files ? { },
     }:
     assembleDirectory {
       inherit pname version files;
-      directories = lib.optionalAttrs (assets != null) { inherit assets; };
+      directories = lib.optionalAttrs (assets != null) { ${assetsDir} = assets; };
       reserved = [
         "index.js"
         "index_bg.js"
