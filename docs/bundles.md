@@ -18,10 +18,16 @@ workersPlatform.buildWorkerBundle {
 }
 ```
 
-The result contains `index.js`, `index_bg.wasm`, `assets/` and `migrations/`.
+The result contains `index.js`, `index_bg.wasm`, `public/` and `migrations/`.
 Point Wrangler's `main` at `result/index.js`, `[assets].directory` at
-`result/assets` and the D1 binding's `migrations_dir` at `result/migrations`.
-For a Dioxus frontend, use `assets = "${frontend}/public";`.
+`result/public` and the D1 binding's `migrations_dir` at `result/migrations`.
+For a Dioxus frontend, use `assets = "${frontend}/public";`. A file at
+`public/assets/style.css` is then served at `/assets/style.css`.
+
+**Upgrading from v0.1.0:** the default destination for `assets` changed
+from `assets/` to `public/`. Update `[assets].directory` or set
+`assetsDir = "assets";` in `buildWorkerBundle` to keep the previous layout.
+`assetsDir` is relative to the bundle root and only applies when `assets` is set.
 
 Only `worker` is required. The bundle omits `worker-build`'s `package.json`
 and compatibility shim. Starting with `worker-build` 0.10, the bundle also
@@ -55,7 +61,8 @@ workersPlatform.buildWorkerDeployment {
 ```
 
 This creates `app/`, `engine/` and `live/`, each with its own `index.js`,
-alongside `migrations/`, `deploy.sh` and `VERSION`. `bundles` must have at
+alongside `migrations/`, `deploy.sh` and `VERSION`. The app's static files
+are in `app/public/`. `bundles` must have at
 least one entry. Use the resulting directory directly or archive it separately.
 
 ## Paths and naming

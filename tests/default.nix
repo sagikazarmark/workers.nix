@@ -52,7 +52,11 @@ let
     version = "1.2.3";
     bundles = {
       app = bundle;
-      graph = platform.buildWorkerBundle { worker = graph; };
+      graph = platform.buildWorkerBundle {
+        worker = graph;
+        assets = pkgs.writeTextDir "index.html" "Custom root";
+        assetsDir = "assets";
+      };
       legacy = platform.buildWorkerBundle { worker = workspace; };
     };
     files = {
@@ -96,7 +100,10 @@ in
     cd ${deployment}
     test -x deploy.sh
     grep -Fxq 1.2.3 'release notes/VERSION'
-    grep -Fxq Hello app/assets/index.html
+    grep -Fxq Hello app/public/index.html
+    test ! -e app/assets
+    grep -Fxq 'Custom root' graph/assets/index.html
+    test ! -e graph/public
     grep -Fq 'CREATE TABLE hello' app/migrations/0001_init.sql
     test ! -e app/package.json
     test ! -e app/worker
