@@ -35,6 +35,8 @@ let
       cacheDependencies = true;
       preBuild = ''
         test -n "$(find workspace/target -name 'libworker-*.rlib' -print -quit)"
+        # A fixed /build sandbox would otherwise hide temporary vendor paths.
+        grep -Fq "$cargoDeps/worker-" workspace/target/wasm32-unknown-unknown/worker/deps/worker-*.d
         touch before-build
       '';
       postBuild = ''

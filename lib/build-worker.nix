@@ -60,12 +60,12 @@ lib.extendMkDerivation {
       # directory for unmodified crates, retaining any caller's vendor edits.
       stableVendor = ''
         workerVendor="''${workerVendor:-''${cargoDeps:-}}"
-        if [[ -d "$workerVendor" && -d ''${cargoDepsCopy:-} ]] &&
-            diff -qr "$workerVendor" "$cargoDepsCopy" >/dev/null; then
+        if [[ -d "$workerVendor" && -d "$workerVendorCopy" ]] &&
+            diff -qr "$workerVendor" "$workerVendorCopy" >/dev/null; then
           substituteInPlace "$NIX_BUILD_TOP/.cargo/config.toml" \
             --replace-quiet 'directory = "cargo-vendor-dir"' "directory = \"$workerVendor\"" \
-            --replace-quiet "$cargoDepsCopy/" "$workerVendor/" \
-            --replace-quiet "\"$cargoDepsCopy\"" "\"$workerVendor\""
+            --replace-quiet "$workerVendorCopy/" "$workerVendor/" \
+            --replace-quiet "\"$workerVendorCopy\"" "\"$workerVendor\""
           # Do not retain the entire vendor tree via panic locations in Wasm.
           remap="--remap-path-prefix=$workerVendor=/build/vendor"
           if [[ -v CARGO_ENCODED_RUSTFLAGS ]]; then
@@ -99,6 +99,11 @@ lib.extendMkDerivation {
       env = env // {
         CARGO_NET_OFFLINE = "true";
       };
+      # cargoSetupPostPatchHook unsets cargoDepsCopy after checking the lock.
+      prePatch = ''
+        workerVendorCopy="''${cargoDepsCopy:-}"
+      ''
+      + (args.prePatch or "");
       buildPhase =
         if depsOnly then
           ''
