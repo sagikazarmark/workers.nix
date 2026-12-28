@@ -112,6 +112,33 @@ level of `wrangler.toml` or pass `--minify` to `wrangler deploy` or
 In the legacy layout, `index.js` points to `worker/shim.mjs` and the Wasm file
 is `worker/index.wasm`.
 
+## Compiled dependency cache
+
+```nix
+let
+  worker = workersPlatform.buildWorker (args // { cacheDependencies = true; });
+in {
+  default = worker;
+  deps = worker.cargoArtifacts;
+}
+```
+
+The optional first build compiles a minimal Cargo workspace generated with
+Crane for `wasm32-unknown-unknown`. The second restores the compiled dependencies
+and runs `worker-build` on the real source. The first run incurs extra work;
+later source changes can reuse the same dependency build.
+
+If CI pushes only selected paths, publish the build-only dependency too:
+`nix build --no-link --print-out-paths .#deps | cachix push "$CACHIX_CACHE"`.
+
+For manual reuse, pass `cargoArtifacts = workersPlatform.buildDepsOnly args;`
+with matching toolchain, features, profile and Cargo flags. An explicit
+`cargoArtifacts = null;` disables the cache. Use local sources with the default
+Cargo target directory. For generated sources or nonstandard layouts, pass
+`dummySrc` containing a minimal workspace with the same manifests, lockfile,
+and stub Rust targets. Put compiler settings in `env` or the builder arguments;
+application `preBuild` and `postBuild` hooks only run on the real build.
+
 ## Packaging Workers
 
 - [`workersPlatform.buildWorkerBundle`](bundles.md#one-worker) packages a compiled Worker

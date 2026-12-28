@@ -29,6 +29,19 @@ let
     cargoBuildFlags = [ "--features=extra" ];
   };
   workspace = platform.buildWorker member;
+  cached = platform.buildWorker (
+    member
+    // {
+      cacheDependencies = true;
+      preBuild = ''
+        test -n "$(find workspace/target -name 'libworker-*.rlib' -print -quit)"
+        touch before-build
+      '';
+      postBuild = ''
+        test -z "$(find workspace/target -name 'libworker-*.rlib' -newer before-build -print -quit)"
+      '';
+    }
+  );
   bundle = platform.buildWorkerBundle {
     worker = hello;
     assets = pkgs.writeTextDir "index.html" "Hello";
@@ -76,6 +89,20 @@ in
     bundle
     deployment
     ;
+  dependencyCache =
+    assert cached.cargoArtifacts.drvPath == (platform.buildDepsOnly member).drvPath;
+    assert
+      (platform.buildWorker (
+        member
+        // {
+          cacheDependencies = true;
+          cargoArtifacts = null;
+        }
+      )).drvPath == workspace.drvPath;
+    pkgs.runCommand "check-worker-dependency-cache" { } ''
+      diff -r ${workspace} ${cached}
+      touch "$out"
+    '';
   evaluation = import ./eval.nix {
     inherit
       pkgs

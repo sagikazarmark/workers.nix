@@ -5,8 +5,13 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "portable-rust": "portable-rust",
-        "rust-overlay": "rust-overlay"
+        "portable-rust": [
+          "portable-rust"
+        ],
+        "rust-overlay": [
+          "portable-rust",
+          "rust-overlay"
+        ]
       },
       "locked": {
         "lastModified": 1798359279,
@@ -41,25 +46,21 @@
     "portable-rust": {
       "inputs": {
         "nixpkgs": [
-          "dioxus",
           "nixpkgs"
         ],
-        "rust-overlay": [
-          "dioxus",
-          "rust-overlay"
-        ]
+        "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798275753,
-        "narHash": "sha256-LU1JbFgfcaqoHlkbcthufFifNB3/Y0kfxh7KPLXEGxk=",
+        "lastModified": 1798443515,
+        "narHash": "sha256-xg4/dO3e9ZvYpPCCMCS4vzKfPBP0Gtr8gjZUnVluHGA=",
         "owner": "sagikazarmark",
         "repo": "portable-rust.nix",
-        "rev": "376e0cfb07b3a65d751b7b4574a8ed98975eee88",
+        "rev": "b309e723e634881d5593de8a1bbb17300b797738",
         "type": "github"
       },
       "original": {
         "owner": "sagikazarmark",
-        "ref": "v0.1.0",
+        "ref": "v0.3.0",
         "repo": "portable-rust.nix",
         "type": "github"
       }
@@ -67,13 +68,14 @@
     "root": {
       "inputs": {
         "dioxus": "dioxus",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "portable-rust": "portable-rust"
       }
     },
     "rust-overlay": {
       "inputs": {
         "nixpkgs": [
-          "dioxus",
+          "portable-rust",
           "nixpkgs"
         ]
       },
