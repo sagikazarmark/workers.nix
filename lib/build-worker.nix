@@ -55,6 +55,28 @@ lib.extendMkDerivation {
           "dev"
         else
           "release";
+      # On Darwin and unsandboxed Linux each build has a different temporary
+      # root. Cargo fingerprints the absolute vendor path. Use the immutable
+      # directory for unmodified crates, retaining any caller's vendor edits.
+      stableVendor = ''
+        workerVendor="''${workerVendor:-''${cargoDeps:-}}"
+        if [[ -d "$workerVendor" && -d ''${cargoDepsCopy:-} ]] &&
+            diff -qr "$workerVendor" "$cargoDepsCopy" >/dev/null; then
+          substituteInPlace "$NIX_BUILD_TOP/.cargo/config.toml" \
+            --replace-quiet 'directory = "cargo-vendor-dir"' "directory = \"$workerVendor\"" \
+            --replace-quiet "$cargoDepsCopy/" "$workerVendor/" \
+            --replace-quiet "\"$cargoDepsCopy\"" "\"$workerVendor\""
+          # Do not retain the entire vendor tree via panic locations in Wasm.
+          remap="--remap-path-prefix=$workerVendor=/build/vendor"
+          if [[ -v CARGO_ENCODED_RUSTFLAGS ]]; then
+            export CARGO_ENCODED_RUSTFLAGS+="''${CARGO_ENCODED_RUSTFLAGS:+$'\x1f'}$remap"
+          elif [[ -v RUSTFLAGS ]]; then
+            export RUSTFLAGS+=" $remap"
+          else
+            export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS+=" $remap"
+          fi
+        fi
+      '';
     in
     assert lib.assertMsg
       (builtins.elem buildType [
@@ -83,6 +105,8 @@ lib.extendMkDerivation {
             export HOME="$TMPDIR/home"
             mkdir -p "$HOME"
             export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_LINKER="''${CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_LINKER:-${lib.getExe' lld "wasm-ld"}}"
+            runHook preBuild
+            ${stableVendor}
             (
               ${lib.optionalString (buildAndTestSubdir != null) "cd ${lib.escapeShellArg buildAndTestSubdir}"}
               cargo build --lib --target wasm32-unknown-unknown --profile ${lib.escapeShellArg cargoProfile} ${lib.escapeShellArgs cargoFlags}
@@ -95,6 +119,7 @@ lib.extendMkDerivation {
             mkdir -p "$HOME"
             workerStage=$(mktemp -d)
             runHook preBuild
+            ${stableVendor}
             (
               ${lib.optionalString (buildAndTestSubdir != null) "cd ${lib.escapeShellArg buildAndTestSubdir}"}
               # worker-build runs metadata before forwarding flags to cargo build.

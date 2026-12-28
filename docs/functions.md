@@ -134,10 +134,14 @@ If CI pushes only selected paths, publish the build-only dependency too:
 For manual reuse, pass `cargoArtifacts = workersPlatform.buildDepsOnly args;`
 with matching toolchain, features, profile and Cargo flags. An explicit
 `cargoArtifacts = null;` disables the cache. Use local sources with the default
-Cargo target directory. For generated sources or nonstandard layouts, pass
-`dummySrc` containing a minimal workspace with the same manifests, lockfile,
-and stub Rust targets. Put compiler settings in `env` or the builder arguments;
-application `preBuild` and `postBuild` hooks only run on the real build.
+Cargo target directory. For an in-tree `cargoVendorDir`, the directory must
+be inside `src`; its path is relative to `cargoRoot`. Changes to vendored
+crates invalidate the dependency cache.
+
+For generated sources or nonstandard layouts, pass `dummySrc` containing a
+minimal workspace with the same manifests, lockfile, stub Rust targets and
+any in-tree vendor directory. Put compiler settings in `env` or the builder
+arguments; application `preBuild` and `postBuild` hooks only run on the real build.
 
 ## Packaging Workers
 

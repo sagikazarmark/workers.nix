@@ -39,6 +39,49 @@ lib.makeScope newScope (
       build = build false;
       buildDeps = build true;
     };
+    # Keep vendored crates out of Crane's workspace scan. Nixpkgs resolves
+    # cargoVendorDir during postUnpack, before any preBuild hook can restore it.
+    withVendor =
+      depsOnly: constructDrv:
+      lib.extendMkDerivation {
+        inherit constructDrv;
+        extendDrvArgs =
+          _: args:
+          let
+            cached =
+              depsOnly
+              || (if args ? cargoArtifacts then args.cargoArtifacts != null else args.cacheDependencies or false);
+            root = args.cargoRoot or null;
+            base = toString (args.src.origSrc or args.src);
+            vendor = builtins.toPath "${base}/${
+              lib.optionalString (root != null) "${root}/"
+            }${args.cargoVendorDir}";
+            relative = lib.removePrefix "${base}/" vendor;
+            vendorSrc = builtins.path {
+              name = "worker-vendor";
+              path = vendor;
+              filter = args.src.filter or (_: _: true);
+            };
+          in
+          lib.optionalAttrs (args.cargoVendorDir or null != null && cached && !(args ? dummySrc)) (
+            assert lib.assertMsg (lib.hasPrefix "${base}/" vendor)
+              "workers.nix: cached cargoVendorDir must be inside src";
+            {
+              src = lib.cleanSourceWith {
+                inherit (args) src;
+                filter = path: _: path != vendor;
+              };
+              postUnpack = ''
+                vendorDir="$sourceRoot"/${lib.escapeShellArg relative}
+                mkdir -p "$(dirname "$vendorDir")"
+                workerVendor=${vendorSrc}
+                cp -Rp "$workerVendor" "$vendorDir"
+                chmod -R u+w "$vendorDir"
+              ''
+              + (args.postUnpack or "");
+            }
+          );
+      };
   in
   {
     inherit
@@ -88,8 +131,8 @@ lib.makeScope newScope (
             --set-default CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_LINKER ${lib.getExe' self.lld "wasm-ld"}
         '';
     projectArgs = import ./project-args.nix { inherit lib; };
-    buildWorker = builders.build;
-    inherit (builders) buildDepsOnly;
+    buildWorker = withVendor false builders.build;
+    buildDepsOnly = withVendor true builders.buildDepsOnly;
     inherit (self.callPackage ./bundles.nix { }) buildWorkerBundle buildWorkerDeployment;
   }
 )
