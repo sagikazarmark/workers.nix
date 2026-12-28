@@ -5,6 +5,7 @@
   wasmBindgenCli,
   lld,
   jq,
+  writeShellScriptBin,
 }:
 depsOnly:
 lib.extendMkDerivation {
@@ -55,6 +56,11 @@ lib.extendMkDerivation {
           "dev"
         else
           "release";
+      # Remap panic locations after Cargo resolves its flags. Setting target
+      # rustflags here would silently mask the project's build.rustflags.
+      remappingRustc = writeShellScriptBin "rustc" ''
+        exec "$workerRustc" "$@" "--remap-path-prefix=$workerVendor=/build/vendor"
+      '';
       # On Darwin and unsandboxed Linux each build has a different temporary
       # root. Cargo fingerprints the absolute vendor path. Use the immutable
       # directory for unmodified crates, retaining any caller's vendor edits.
@@ -66,14 +72,13 @@ lib.extendMkDerivation {
             --replace-quiet 'directory = "cargo-vendor-dir"' "directory = \"$workerVendor\"" \
             --replace-quiet "$workerVendorCopy/" "$workerVendor/" \
             --replace-quiet "\"$workerVendorCopy\"" "\"$workerVendor\""
-          # Do not retain the entire vendor tree via panic locations in Wasm.
-          remap="--remap-path-prefix=$workerVendor=/build/vendor"
-          if [[ -v CARGO_ENCODED_RUSTFLAGS ]]; then
-            export CARGO_ENCODED_RUSTFLAGS+="''${CARGO_ENCODED_RUSTFLAGS:+$'\x1f'}$remap"
-          elif [[ -v RUSTFLAGS ]]; then
-            export RUSTFLAGS+=" $remap"
+          export workerVendor
+          if [[ -n ''${RUSTC:-} ]]; then
+            export workerRustc="$RUSTC"
+            export RUSTC=${remappingRustc}/bin/rustc
           else
-            export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS+=" $remap"
+            export workerRustc="$(command -v rustc)"
+            export PATH="${remappingRustc}/bin:$PATH"
           fi
         fi
       '';

@@ -20,6 +20,7 @@ let
     cargoLock = { inherit lockFile; };
     prePatch = "cp ${lockFile} workspace/Cargo.lock";
     buildProfile = "worker";
+    env.CARGO_BUILD_RUSTFLAGS = "--cfg worker_build_flag --check-cfg=cfg(worker_build_flag)";
     buildNoDefaultFeatures = true;
     buildFeatures = [ "greet" ];
     workerBuildFlags = [
