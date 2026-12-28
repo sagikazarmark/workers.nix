@@ -80,6 +80,13 @@ See [the function reference](docs/functions.md) for tool selection, build option
 To ship static assets or D1 migrations with a Worker, or to package several Workers
 in one directory, see [Bundles and deployments](docs/bundles.md).
 
+### Cache compiled dependencies
+
+Set `cacheDependencies = true;` in the arguments to `buildWorker` to reuse
+compiled Rust dependencies after an application edit. To publish the cache
+separately, expose `worker.cargoArtifacts` as a flake package. See
+[compiled dependency caching](docs/functions.md#compiled-dependency-cache).
+
 ### Building a workspace member
 
 Replace `args` in the flake above to select a Worker in a workspace:

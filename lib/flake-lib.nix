@@ -1,4 +1,7 @@
-{ lib }:
+{
+  lib,
+  portableRustLib,
+}:
 let
   versionsFromCargoLock =
     {
@@ -92,7 +95,10 @@ let
     };
 
   makeWorkersPlatform =
-    { pkgs, ... }@args: pkgs.buildPackages.callPackage ./. (removeAttrs args [ "pkgs" ]);
+    { pkgs, ... }@args:
+    pkgs.buildPackages.callPackage ./. (
+      { inherit (portableRustLib) makeCargoArtifacts; } // removeAttrs args [ "pkgs" ]
+    );
 in
 {
   inherit versionsFromCargoLock resolveTools makeWorkersPlatform;

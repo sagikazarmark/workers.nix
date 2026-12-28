@@ -20,6 +20,7 @@ let
     cargoLock = { inherit lockFile; };
     prePatch = "cp ${lockFile} workspace/Cargo.lock";
     buildProfile = "worker";
+    env.CARGO_BUILD_RUSTFLAGS = "--cfg worker_build_flag --check-cfg=cfg(worker_build_flag)";
     buildNoDefaultFeatures = true;
     buildFeatures = [ "greet" ];
     workerBuildFlags = [
@@ -29,6 +30,21 @@ let
     cargoBuildFlags = [ "--features=extra" ];
   };
   workspace = platform.buildWorker member;
+  cached = platform.buildWorker (
+    member
+    // {
+      cacheDependencies = true;
+      preBuild = ''
+        test -n "$(find workspace/target -name 'libworker-*.rlib' -print -quit)"
+        # A fixed /build sandbox would otherwise hide temporary vendor paths.
+        grep -Fq "$cargoDeps/worker-" workspace/target/wasm32-unknown-unknown/worker/deps/worker-*.d
+        touch before-build
+      '';
+      postBuild = ''
+        test -z "$(find workspace/target -name 'libworker-*.rlib' -newer before-build -print -quit)"
+      '';
+    }
+  );
   bundle = platform.buildWorkerBundle {
     worker = hello;
     assets = pkgs.writeTextDir "index.html" "Hello";
@@ -76,6 +92,20 @@ in
     bundle
     deployment
     ;
+  dependencyCache =
+    assert cached.cargoArtifacts.drvPath == (platform.buildDepsOnly member).drvPath;
+    assert
+      (platform.buildWorker (
+        member
+        // {
+          cacheDependencies = true;
+          cargoArtifacts = null;
+        }
+      )).drvPath == workspace.drvPath;
+    pkgs.runCommand "check-worker-dependency-cache" { } ''
+      diff -r ${workspace} ${cached}
+      touch "$out"
+    '';
   evaluation = import ./eval.nix {
     inherit
       pkgs
